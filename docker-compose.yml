@@ -1,0 +1,11 @@
+services:
+  mongo:
+    image: mongo:7.0
+    container_name: showtime-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - showtime-mongo-data:/data/db
+
+volumes:
+  showtime-mongo-data:
