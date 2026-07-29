@@ -1,0 +1,128 @@
+{
+  "info": {
+    "name": "FACOM Showtime API",
+    "description": "Derived from specs/001-rate-watched-titles/contracts/api.openapi.yaml (Principle III: OpenAPI is the source of truth).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1" },
+    { "key": "jwt", "value": "" },
+    { "key": "titleId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Issue dev token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/auth/dev-token", "host": ["{{baseUrl}}"], "path": ["auth", "dev-token"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"user-1\",\n  \"displayName\": \"Ana\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "Search titles",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/titles?q=matrix&page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["titles"],
+              "query": [
+                { "key": "q", "value": "matrix" },
+                { "key": "type", "value": "MOVIE", "disabled": true },
+                { "key": "genre", "value": "Drama", "disabled": true },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Title detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": { "raw": "{{baseUrl}}/titles/{{titleId}}", "host": ["{{baseUrl}}"], "path": ["titles", "{{titleId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Watch & Rating",
+      "item": [
+        {
+          "name": "Mark as watched",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": { "raw": "{{baseUrl}}/titles/{{titleId}}/watch", "host": ["{{baseUrl}}"], "path": ["titles", "{{titleId}}", "watch"] }
+          }
+        },
+        {
+          "name": "Create or update rating",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{baseUrl}}/titles/{{titleId}}/rating", "host": ["{{baseUrl}}"], "path": ["titles", "{{titleId}}", "rating"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"review\": \"Excelente adaptacao, ritmo impecavel.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete rating",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": { "raw": "{{baseUrl}}/titles/{{titleId}}/rating", "host": ["{{baseUrl}}"], "path": ["titles", "{{titleId}}", "rating"] }
+          }
+        },
+        {
+          "name": "Public ratings for a title",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": { "raw": "{{baseUrl}}/titles/{{titleId}}/ratings", "host": ["{{baseUrl}}"], "path": ["titles", "{{titleId}}", "ratings"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "My History",
+      "item": [
+        {
+          "name": "My watched/rated titles",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/users/me/watched?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "me", "watched"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

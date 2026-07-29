@@ -1,0 +1,39 @@
+{
+  "titles": [
+    {
+      "name": "The Matrix",
+      "type": "MOVIE",
+      "synopsis": "A hacker discovers that reality as he knows it is a simulation.",
+      "releaseYear": 1999,
+      "genres": ["Sci-Fi", "Action"]
+    },
+    {
+      "name": "Breaking Bad",
+      "type": "SERIES",
+      "synopsis": "A chemistry teacher turned drug manufacturer builds a criminal empire.",
+      "releaseYear": 2008,
+      "genres": ["Drama", "Crime"]
+    },
+    {
+      "name": "Spirited Away",
+      "type": "MOVIE",
+      "synopsis": "A girl wanders into a world ruled by gods, witches and spirits.",
+      "releaseYear": 2001,
+      "genres": ["Animation", "Fantasy"]
+    },
+    {
+      "name": "The Wire",
+      "type": "SERIES",
+      "synopsis": "The Baltimore drug scene seen through law enforcement and dealers.",
+      "releaseYear": 2002,
+      "genres": ["Drama", "Crime"]
+    },
+    {
+      "name": "Parasite",
+      "type": "MOVIE",
+      "synopsis": "Greed and class discrimination threaten a newly formed symbiotic relationship.",
+      "releaseYear": 2019,
+      "genres": ["Drama", "Thriller"]
+    }
+  ]
+}

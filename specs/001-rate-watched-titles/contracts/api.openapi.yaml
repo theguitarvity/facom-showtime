@@ -1,0 +1,305 @@
+openapi: 3.0.3
+info:
+  title: FACOM Showtime API — Avaliação de Filmes e Séries Assistidos
+  version: "1.0.0"
+  description: >
+    Contrato desta feature (001-rate-watched-titles). Fonte de verdade do
+    contrato de API (Principle III); postman/collection.json é derivado
+    deste arquivo.
+servers:
+  - url: /api/v1
+
+security:
+  - bearerAuth: []
+
+paths:
+  /titles:
+    get:
+      summary: Buscar e filtrar o catálogo de títulos (FR-001, US1)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+          description: Busca por parte do nome
+        - in: query
+          name: type
+          schema: { type: string, enum: [MOVIE, SERIES] }
+        - in: query
+          name: genre
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 0, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+          description: >
+            Valores acima de 100 são limitados (clamped) para 100, não
+            rejeitados — `maximum` aqui documenta o teto efetivo aplicado
+            pelo servidor, não uma regra de validação que retorna 400
+            (per `research.md` #7).
+      responses:
+        "200":
+          description: Lista paginada de títulos (vazia se nenhum corresponder)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Title" }
+                  page: { type: integer }
+                  size: { type: integer }
+                  totalElements: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /titles/{titleId}:
+    get:
+      summary: Detalhe de um título (FR-002, US1)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TitleId"
+      responses:
+        "200":
+          description: Detalhe do título
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Title" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/TitleNotFound" }
+
+  /titles/{titleId}/watch:
+    post:
+      summary: Marcar título como assistido (FR-003, FR-004, FR-017, US2)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TitleId"
+      responses:
+        "200":
+          description: >
+            Assistido registrado (idempotente — repetir a chamada não cria
+            um segundo registro)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Watch" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/TitleNotFound" }
+
+  /titles/{titleId}/rating:
+    put:
+      summary: Criar ou atualizar a avaliação do usuário para o título (FR-005..FR-009, FR-017, US3, US4)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TitleId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RatingInput" }
+      responses:
+        "200":
+          description: Avaliação criada ou atualizada
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Watch" }
+        "400":
+          description: >
+            Nota fora da escala (1–5); ou, na primeira avaliação (título
+            ainda sem `rating`), `rating`/`review` ausentes — ambos são
+            obrigatórios na criação. Numa edição sobre uma avaliação já
+            existente, omitir um dos dois campos NÃO é erro — ver descrição
+            de `RatingInput`.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/TitleNotFound" }
+        "409":
+          description: Título ainda não marcado como assistido pelo usuário (FR-006)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+    delete:
+      summary: Remover a avaliação do usuário, mantendo o assistido (FR-010, US5)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TitleId"
+      responses:
+        "204":
+          description: Avaliação removida; registro de assistido preservado
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: Título não encontrado ou usuário não tem avaliação para removê-la
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+
+  /titles/{titleId}/ratings:
+    get:
+      summary: Avaliações públicas de um título (FR-012, FR-013, US7)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TitleId"
+      responses:
+        "200":
+          description: Lista de reviews públicas + nota média (ausente se não houver avaliação)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicRatings" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/TitleNotFound" }
+
+  /users/me/watched:
+    get:
+      summary: Meu histórico de assistidos/avaliados (FR-011, US6)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 0, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+          description: >
+            Valores acima de 100 são limitados (clamped) para 100, não
+            rejeitados — `maximum` aqui documenta o teto efetivo aplicado
+            pelo servidor, não uma regra de validação que retorna 400
+            (per `research.md` #7).
+      responses:
+        "200":
+          description: Lista paginada dos próprios registros de assistido/avaliação
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Watch" }
+                  page: { type: integer }
+                  size: { type: integer }
+                  totalElements: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /auth/dev-token:
+    post:
+      summary: >
+        Apenas ambiente de desenvolvimento — emite um JWT de demonstração
+        para um userId/displayName informados (sem IdP externo)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, displayName]
+              properties:
+                userId: { type: string }
+                displayName: { type: string }
+      responses:
+        "200":
+          description: Token JWT de desenvolvimento
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    TitleId:
+      name: titleId
+      in: path
+      required: true
+      schema: { type: string }
+
+  responses:
+    Unauthorized:
+      description: Token ausente ou inválido
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    TitleNotFound:
+      description: Título não encontrado no catálogo (FR-017)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    Title:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string, enum: [MOVIE, SERIES] }
+        synopsis: { type: string }
+        releaseYear: { type: integer }
+        genres:
+          type: array
+          items: { type: string }
+
+    RatingInput:
+      type: object
+      description: >
+        `rating` e `review` são ambos obrigatórios na primeira avaliação
+        (quando o `Watch` do título ainda não tem `rating`) — validado pelo
+        caso de uso (`RateTitleUseCase`), não pelo schema, que por isso não
+        declara `required` aqui. Numa edição sobre uma avaliação já
+        existente (FR-009, "nota e/ou review"), omitir um dos dois campos
+        preserva o valor anterior daquele campo — nunca o limpa
+        silenciosamente.
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        review: { type: string }
+
+    Watch:
+      type: object
+      properties:
+        titleId: { type: string }
+        userId: { type: string }
+        watchedAt: { type: string, format: date-time }
+        rating: { type: integer, minimum: 1, maximum: 5, nullable: true }
+        review: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time }
+
+    PublicRatings:
+      type: object
+      properties:
+        titleId: { type: string }
+        averageRating: { type: number, nullable: true }
+        reviews:
+          type: array
+          items:
+            type: object
+            properties:
+              reviewerDisplayName: { type: string }
+              rating: { type: integer }
+              review: { type: string }
+              updatedAt: { type: string, format: date-time }
+
+    Problem:
+      type: object
+      description: application/problem+json (RFC 7807)
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        correlationId: { type: string }
